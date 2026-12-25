@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>방학 이야기</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:-apple-system,'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#dfeefb;color:#243447;word-break:keep-all;overflow-wrap:break-word;display:flex;flex-direction:column}
+.hide{display:none!important}
+#login{margin:auto;background:#fff;border-radius:24px;padding:32px 24px;width:min(340px,90%);text-align:center;box-shadow:0 8px 24px #6a9fd433}
+#login h1{margin:0 0 4px;font-size:26px}
+#login p{margin:0 0 18px;color:#6b86a3}
+input{font:inherit}
+#login input{width:100%;padding:12px 14px;border:2px solid #bcd7f2;border-radius:14px;font-size:16px;outline:none;text-align:center}
+button{font:inherit;cursor:pointer}
+.big{margin-top:12px;width:100%;padding:12px;border:0;border-radius:14px;background:#5aa9f0;color:#fff;font-weight:700;font-size:16px}
+#err{color:#e0566b;font-size:13px;min-height:18px;margin-top:8px}
+#app{flex:1;display:flex;flex-direction:column;min-height:0}
+header{background:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #cfe2f5}
+header .t{flex:1;min-width:0}
+header b{display:block;font-size:16px}
+header small{color:#6b86a3}
+#gbtn{border:0;background:#ffe27a;border-radius:14px;padding:8px 12px;font-weight:700}
+#game{background:#fff8dc;border-bottom:1px solid #f1e2a0;padding:10px 14px;max-height:42vh;overflow:auto}
+#game h3{margin:0 0 4px;font-size:15px}
+#gtext{white-space:pre-line;font-size:14px;margin-bottom:8px}
+#gbtns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+#gbtns button{border:0;background:#5aa9f0;color:#fff;border-radius:12px;padding:8px 12px;font-weight:600}
+#gbtns button.danger{background:#e0566b}
+#gp{display:flex;flex-wrap:wrap;gap:4px}
+.chip{background:#fff;border:1px solid #ecd98a;border-radius:10px;padding:2px 8px;font-size:12px}
+.chip.dead{opacity:.45;text-decoration:line-through}
+#cd{font-weight:700;color:#d9822b;margin-left:6px}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;flex-direction:column;max-width:78%}
+.row.me{align-self:flex-end;align-items:flex-end}
+.row.other{align-self:flex-start}
+.row .n{font-size:12px;color:#6b86a3;margin:0 6px 2px}
+.b{padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-line}
+.me .b{background:#ffe27a;border-top-right-radius:6px}
+.other .b{background:#fff;border-top-left-radius:6px}
+.bot{align-self:center;max-width:92%;background:#c9e3fb;color:#2c5d8a;padding:8px 14px;border-radius:16px;font-size:13.5px;white-space:pre-line;text-align:center}
+form{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #cfe2f5;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+form input{flex:1;padding:11px 14px;border:2px solid #bcd7f2;border-radius:20px;font-size:16px;outline:none;min-width:0}
+form button{border:0;background:#5aa9f0;color:#fff;border-radius:20px;padding:0 18px;font-weight:700}
+#sheet{position:fixed;inset:0;background:#0006;display:flex;align-items:flex-end;z-index:9}
+#sheet .in{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px;display:grid;gap:10px}
+#sheet h3{margin:0}
+#sheet button{border:0;background:#eaf4fe;border-radius:14px;padding:14px;text-align:left;font-size:15px}
+#sheet button small{display:block;color:#6b86a3;margin-top:2px}
+#sheet .x{background:#eee;text-align:center}
+</style></head><body>
+<div id="login">
+  <h1>방학 이야기</h1>
+  <p>5학년 4반 채팅방</p>
+  <input id="nick" maxlength="8" placeholder="이름 (8글자까지)">
+  <button class="big" id="enter">입장하기</button>
+  <div id="err"></div>
+</div>
+<div id="app" class="hide">
+  <header><div class="t"><b>방학 이야기 · 5학년 4반</b><small id="cnt">접속 0명</small></div><button id="gbtn">게임</button></header>
+  <div id="game" class="hide"><h3><span id="gtitle"></span><span id="cd"></span></h3><div id="gtext"></div><div id="gbtns"></div><div id="gp"></div></div>
+  <div id="msgs"></div>
+  <form id="f"><input id="in" maxlength="200" placeholder="메시지를 입력하세요" autocomplete="off"><button>전송</button></form>
+</div>
+<div id="sheet" class="hide"><div class="in">
+  <h3>어떤 게임을 할까요?</h3>
+  <button data-g="liar">라이어 게임<small>제시어를 모르는 라이어를 찾아라 (3명~)</small></button>
+  <button data-g="mafia">마피아<small>밤엔 마피아가, 낮엔 투표로 (4명~)</small></button>
+  <button data-g="wordchain">끝말잇기<small>30초 안에 이어 말하기 (2명~)</small></button>
+  <button data-g="story">스토리 만들기<small>20초 안에 한 문장씩 이어 쓰기 (2명~)</small></button>
+  <button class="x" id="sx">닫기</button>
+</div></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const $ = s => document.querySelector(s);
+let me = '', G = null;
+$('#nick').value = localStorage.getItem('nick') || '';
+function enter() {
+  const n = $('#nick').value.trim();
+  socket.emit('join', n, r => {
+    if (!r.ok) { $('#err').textContent = r.err; return; }
+    me = n; localStorage.setItem('nick', n);
+    $('#login').classList.add('hide'); $('#app').classList.remove('hide');
+  });
+}
+$('#enter').onclick = enter;
+$('#nick').onkeydown = e => { if (e.key === 'Enter') enter(); };
+function add(m) {
+  const box = $('#msgs');
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  if (m.bot) {
+    const d = document.createElement('div'); d.className = 'bot'; d.textContent = m.text; box.appendChild(d);
+  } else {
+    const row = document.createElement('div'); row.className = 'row ' + (m.nick === me ? 'me' : 'other');
+    if (m.nick !== me) { const n = document.createElement('div'); n.className = 'n'; n.textContent = m.nick; row.appendChild(n); }
+    const b = document.createElement('div'); b.className = 'b'; b.textContent = m.text; row.appendChild(b); box.appendChild(row);
+  }
+  if (near || m.nick === me) box.scrollTop = box.scrollHeight;
+}
+socket.on('history', list => list.forEach(add));
+socket.on('msg', add);
+socket.on('users', l => { $('#cnt').textContent = '접속 ' + l.length + '명'; });
+socket.on('game', g => { G = g; render(); });
+function render() {
+  const p = $('#game');
+  if (!G) { p.classList.add('hide'); $('#gbtn').textContent = '게임'; return; }
+  $('#gbtn').textContent = '게임 창';
+  if (!p.dataset.closed) p.classList.remove('hide');
+  $('#gtitle').textContent = G.title; $('#gtext').textContent = G.text;
+  const bt = $('#gbtns'); bt.innerHTML = '';
+  G.buttons.forEach(b => {
+    const e = document.createElement('button'); e.textContent = b.label; if (b.kind) e.className = b.kind;
+    e.onclick = () => socket.emit('act', { action: b.action, payload: b.payload }); bt.appendChild(e);
+  });
+  const gp = $('#gp'); gp.innerHTML = '';
+  G.players.forEach(x => { const c = document.createElement('span'); c.className = 'chip' + (x.alive ? '' : ' dead'); c.textContent = x.nick; gp.appendChild(c); });
+}
+setInterval(() => {
+  const el = $('#cd');
+  if (G && G.deadline) { const s = Math.max(0, Math.ceil((G.deadline - Date.now()) / 1000)); el.textContent = s + '초'; } else el.textContent = '';
+}, 500);
+$('#gbtn').onclick = () => {
+  if (!G) { $('#sheet').classList.remove('hide'); return; }
+  const p = $('#game');
+  if (p.classList.contains('hide')) { delete p.dataset.closed; p.classList.remove('hide'); } else { p.dataset.closed = '1'; p.classList.add('hide'); }
+};
+$('#sx').onclick = () => $('#sheet').classList.add('hide');
+document.querySelectorAll('#sheet [data-g]').forEach(b => b.onclick = () => { socket.emit('act', { action: 'new', payload: b.dataset.g }); $('#sheet').classList.add('hide'); });
+$('#f').onsubmit = e => { e.preventDefault(); const v = $('#in').value.trim(); if (!v) return; socket.emit('chat', v); $('#in').value = ''; };
+</script></body></html>
