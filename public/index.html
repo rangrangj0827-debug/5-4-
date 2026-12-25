@@ -2,10 +2,12 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>방학 이야기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font-family:-apple-system,'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#dfeefb;color:#243447;word-break:keep-all;overflow-wrap:break-word;display:flex;flex-direction:column}
+body{font-family:'Jua','Noto Sans KR',sans-serif;background:#dfeefb;color:#243447;word-break:keep-all;overflow-wrap:break-word;display:flex;flex-direction:column}
 .hide{display:none!important}
 #login{margin:auto;background:#fff;border-radius:24px;padding:32px 24px;width:min(340px,90%);text-align:center;box-shadow:0 8px 24px #6a9fd433}
 #login h1{margin:0 0 4px;font-size:26px}
@@ -39,9 +41,14 @@ header small{color:#6b86a3}
 .b{padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-line}
 .me .b{background:#ffe27a;border-top-right-radius:6px}
 .other .b{background:#fff;border-top-left-radius:6px}
+.b a{color:#2a6fb8;text-decoration:underline;overflow-wrap:anywhere;word-break:break-all}
+.b img{display:block;max-width:220px;width:100%;border-radius:12px}
+.b.pic{padding:5px}
+.b.fl a{font-weight:700}
+#pbtn,#fbtn{border:0;background:#eaf4fe;color:#2c5d8a;border-radius:20px;padding:0 14px;font-weight:700;display:flex;align-items:center;cursor:pointer;white-space:nowrap}
 .bot{align-self:center;max-width:92%;background:#c9e3fb;color:#2c5d8a;padding:8px 14px;border-radius:16px;font-size:13.5px;white-space:pre-line;text-align:center}
-form{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #cfe2f5;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-form input{flex:1;padding:11px 14px;border:2px solid #bcd7f2;border-radius:20px;font-size:16px;outline:none;min-width:0}
+form{display:flex;gap:6px;padding:10px;background:#fff;border-top:1px solid #cfe2f5;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+form input[type=text]{flex:1;padding:11px 14px;border:2px solid #bcd7f2;border-radius:20px;font-size:16px;outline:none;min-width:0}
 form button{border:0;background:#5aa9f0;color:#fff;border-radius:20px;padding:0 18px;font-weight:700}
 #sheet{position:fixed;inset:0;background:#0006;display:flex;align-items:flex-end;z-index:9}
 #sheet .in{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px;display:grid;gap:10px}
@@ -61,7 +68,7 @@ form button{border:0;background:#5aa9f0;color:#fff;border-radius:20px;padding:0 
   <header><div class="t"><b>방학 이야기 · 5학년 4반</b><small id="cnt">접속 0명</small></div><button id="gbtn">게임</button></header>
   <div id="game" class="hide"><h3><span id="gtitle"></span><span id="cd"></span></h3><div id="gtext"></div><div id="gbtns"></div><div id="gp"></div></div>
   <div id="msgs"></div>
-  <form id="f"><input id="in" maxlength="200" placeholder="메시지를 입력하세요" autocomplete="off"><button>전송</button></form>
+  <form id="f"><label id="pbtn">사진<input id="pic" type="file" accept="image/*" hidden></label><label id="fbtn">파일<input id="fil" type="file" accept=".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx" hidden></label><input id="in" type="text" maxlength="200" placeholder="메시지를 입력하세요" autocomplete="off"><button>전송</button></form>
 </div>
 <div id="sheet" class="hide"><div class="in">
   <h3>어떤 게임을 할까요?</h3>
@@ -87,6 +94,36 @@ function enter() {
 }
 $('#enter').onclick = enter;
 $('#nick').onkeydown = e => { if (e.key === 'Enter') enter(); };
+function linkify(el, text) {
+  text.split(/(https?:\/\/[^\s]+)/g).forEach((part, i) => {
+    if (i % 2) { const a = document.createElement('a'); a.href = part; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = part; el.appendChild(a); }
+    else if (part) el.appendChild(document.createTextNode(part));
+  });
+}
+function toJpeg(file) {
+  return new Promise((ok, no) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 800 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = () => no(); img.src = url;
+  });
+}
+$('#pic').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const d = await toJpeg(f); socket.emit('photo', d, r => { if (r && !r.ok) alert(r.err); }); } catch (x) { alert('사진을 불러올 수 없어요.'); }
+};
+$('#fil').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > 2 * 1024 * 1024) return alert('파일은 2MB까지 올릴 수 있어요.');
+  const r = new FileReader();
+  r.onload = () => socket.emit('file', { name: f.name, data: r.result }, res => { if (res && !res.ok) alert(res.err); });
+  r.onerror = () => alert('파일을 불러올 수 없어요.');
+  r.readAsDataURL(f);
+};
 function add(m) {
   const box = $('#msgs');
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
@@ -95,7 +132,11 @@ function add(m) {
   } else {
     const row = document.createElement('div'); row.className = 'row ' + (m.nick === me ? 'me' : 'other');
     if (m.nick !== me) { const n = document.createElement('div'); n.className = 'n'; n.textContent = m.nick; row.appendChild(n); }
-    const b = document.createElement('div'); b.className = 'b'; b.textContent = m.text; row.appendChild(b); box.appendChild(row);
+    const b = document.createElement('div'); b.className = 'b';
+    if (m.image) { b.classList.add('pic'); const im = document.createElement('img'); im.src = m.image; im.alt = '사진'; b.appendChild(im); }
+    else if (m.file) { b.classList.add('fl'); const a = document.createElement('a'); a.href = m.file.data; a.download = m.file.name; a.textContent = m.file.name + ' (' + Math.max(1, Math.round(m.file.size / 1024)) + 'KB) 받기'; b.appendChild(a); }
+    else linkify(b, m.text);
+    row.appendChild(b); box.appendChild(row);
   }
   if (near || m.nick === me) box.scrollTop = box.scrollHeight;
 }
