@@ -3,7 +3,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, { maxHttpBufferSize: 4e6 });
 app.use(express.static(__dirname + '/public'));
 
 let pool = null;
@@ -300,6 +300,8 @@ const MA = {
 };
 const GAMES = { wordchain: WC, story: ST, liar: LI, mafia: MA };
 
+const OKEXT = ['pdf','txt','csv','doc','docx','xls','xlsx','ppt','pptx','hwp','hwpx'];
+
 io.on('connection', socket => {
   socket.on('join', (nickIn, cb) => {
     const nick = String(nickIn || '').trim().slice(0, 8);
@@ -326,6 +328,33 @@ io.on('connection', socket => {
     const h = game && game.phase !== 'lobby' ? GAMES[game.type].chat : null;
     if (h && h(socket.id, text, say)) return;
     say();
+  });
+  socket.on('photo', (data, cb) => {
+    const u = users.get(socket.id); if (!u) return;
+    const no = t => cb && cb({ ok: false, err: t });
+    if (u.muteUntil > Date.now()) return no('지금은 사진을 보낼 수 없어요.');
+    if (game && game.phase !== 'lobby') return no('게임 중에는 사진을 보낼 수 없어요.');
+    if (typeof data !== 'string' || data.length > 600000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(data)) return no('사진이 너무 크거나 형식이 맞지 않아요.');
+    if (Date.now() - (u.lastPhoto || 0) < 3000) return no('사진은 3초에 한 번만 보낼 수 있어요.');
+    u.lastPhoto = Date.now();
+    io.emit('msg', { nick: u.nick, image: data });
+    cb && cb({ ok: true });
+  });
+  socket.on('file', (d, cb) => {
+    const u = users.get(socket.id); if (!u) return;
+    const no = t => cb && cb({ ok: false, err: t });
+    if (u.muteUntil > Date.now()) return no('지금은 파일을 보낼 수 없어요.');
+    if (game && game.phase !== 'lobby') return no('게임 중에는 파일을 보낼 수 없어요.');
+    if (!d || typeof d.name !== 'string' || typeof d.data !== 'string' || d.data.length > 2900000) return no('파일이 너무 크거나 형식이 맞지 않아요.');
+    const name = d.name.replace(/[\x00-\x1f\\\/<>"']/g, '').slice(-60);
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    if (!name.includes('.') || !OKEXT.includes(ext)) return no('올릴 수 없는 파일 종류예요. (pdf, txt, csv, doc, docx, xls, xlsx, ppt, pptx, hwp, hwpx)');
+    const m = d.data.match(/^data:[^;,]*;base64,([A-Za-z0-9+\/=]+)$/);
+    if (!m) return no('파일 형식이 맞지 않아요.');
+    if (Date.now() - (u.lastUp || 0) < 3000) return no('파일은 3초에 한 번만 보낼 수 있어요.');
+    u.lastUp = Date.now();
+    io.emit('msg', { nick: u.nick, file: { name, size: Math.floor(m[1].length * 3 / 4), data: 'data:application/octet-stream;base64,' + m[1] } });
+    cb && cb({ ok: true });
   });
   socket.on('act', d => { try { handleAct(socket.id, d && d.action, d && d.payload); } catch (e) { console.log('act 오류', e); } });
   socket.on('disconnect', () => {
